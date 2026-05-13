@@ -1,0 +1,5 @@
+Django
+python-decouple
+Pillow
+requests
+gunicorn==23.0.0

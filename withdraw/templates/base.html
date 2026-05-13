@@ -1,0 +1,353 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Starlink Niger - Revendeur de Forfaits Data{% endblock %}</title>
+    <link rel="icon" type="image/png" href="https://www.starlink.com/favicon.ico">
+    <link rel="manifest" href="{% static 'manifest.json' %}">
+    <meta name="theme-color" content="#000000">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Starlink Niger">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unicons.iconscout.com/release/v4.0.0/css/line.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --airtel-red: #FF0000;
+            --airtel-dark-red: #D00000;
+        }
+        /* Slightly increase global font size */
+        html {
+            font-size: 15px;
+        }
+        @media (min-width: 640px) {
+            html {
+                font-size: 16px;
+            }
+        }
+        
+        .starlink-black {
+            background-color: #000000;
+        }
+        .airtel-red-bg {
+            background-color: var(--airtel-red);
+        }
+        .airtel-gradient {
+            background: linear-gradient(135deg, var(--airtel-red) 0%, var(--airtel-dark-red) 100%);
+        }
+        .card-shadow {
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .package-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+        }
+        .package-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 12px rgba(0, 0, 0, 0.15);
+        }
+        .package-card.selected {
+            border: 2px solid #000;
+            background-color: #f8fafc;
+        }
+        #pwa-prompt {
+            animation: slideDown 0.3s ease-out;
+        }
+        @keyframes slideDown {
+            from {
+                transform: translateY(-100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        .pwa-prompt-hidden {
+            animation: slideUp 0.3s ease-out forwards;
+        }
+        @keyframes slideUp {
+            from {
+                transform: translateY(0);
+                opacity: 1;
+            }
+            to {
+                transform: translateY(-100%);
+                opacity: 0;
+            }
+        }
+        /* Language switcher */
+        .lang-switcher {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+        .lang-btn {
+            padding: 2px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .lang-btn.active {
+            background: #fff;
+            color: #000;
+        }
+        .lang-btn:not(.active) {
+            color: #9ca3af;
+        }
+        .lang-btn:not(.active):hover {
+            color: #fff;
+        }
+        /* Hide/show language content */
+        .fr-text { display: inline; }
+        .en-text { display: none; }
+        .fr-block { display: block; }
+        .en-block { display: none; }
+        body.lang-en .fr-text { display: none; }
+        body.lang-en .en-text { display: inline; }
+        body.lang-en .fr-block { display: none; }
+        body.lang-en .en-block { display: block; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-900">
+    <!-- PWA Install Prompt -->
+    <div id="pwa-prompt" class="hidden fixed top-0 left-0 right-0 z-50 bg-black text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-3 py-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-1 min-w-0">
+                <img id="pwa-icon" src="{% static 'pwa/icon-192x192.png' %}" alt="Starlink" class="h-10 w-10 rounded bg-white p-0.5 flex-shrink-0">
+                <div class="min-w-0">
+                    <h3 class="font-bold text-sm">
+                        <span class="fr-text">Installer l'application Starlink</span>
+                        <span class="en-text">Install Starlink App</span>
+                    </h3>
+                    <p class="text-gray-300 text-xs">
+                        <span class="fr-text">Accès rapide aux forfaits</span>
+                        <span class="en-text">Get fast access to plans</span>
+                    </p>
+                </div>
+            </div>
+            <div class="flex gap-2 flex-shrink-0">
+                <button id="pwa-install-btn" class="bg-white text-black font-bold px-4 py-1 rounded text-xs hover:bg-gray-100 transition">
+                    <span class="fr-text">Installer</span>
+                    <span class="en-text">Install</span>
+                </button>
+                <button id="pwa-dismiss-btn" class="text-gray-300 hover:text-white font-bold px-3 py-1 rounded text-xs hover:bg-gray-800 transition">
+                    X
+                </button>
+            </div>
+        </div>
+    </div>
+    <!-- Header -->
+    <header class="bg-black text-white shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+            <a href="{% url 'network_dashboard' %}" class="flex items-center gap-2">
+                <span class="font-bold text-2xl tracking-widest">STARLINK</span>
+                <span class="text-sm border-l pl-2 ml-2 border-gray-600 hidden sm:inline">
+                    <span class="fr-text">Niger Revendeur</span>
+                    <span class="en-text">Niger Reseller</span>
+                </span>
+            </a>
+            <nav class="flex gap-4 items-center">
+                <a href="{% url 'network_dashboard' %}" class="text-gray-300 hover:text-white flex items-center gap-2">
+                    <i class="uil uil-wifi"></i>
+                    <span class="hidden sm:inline">
+                        <span class="fr-text">Statut</span>
+                        <span class="en-text">Status</span>
+                    </span>
+                </a>
+                <a href="{% url 'plans_page' %}" class="text-gray-300 hover:text-white flex items-center gap-2">
+                    <i class="uil uil-shopping-bag"></i>
+                    <span class="hidden sm:inline">
+                        <span class="fr-text">Forfaits</span>
+                        <span class="en-text">Plans</span>
+                    </span>
+                </a>
+                <!-- Language Switcher -->
+                <div class="lang-switcher ml-2">
+                    <button class="lang-btn active" id="btn-fr" onclick="setLang('fr')">FR</button>
+                    <span class="text-gray-600">|</span>
+                    <button class="lang-btn" id="btn-en" onclick="setLang('en')">EN</button>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Messages -->
+    {% if messages %}
+    <div class="max-w-7xl mx-auto px-4 py-4">
+        {% for message in messages %}
+        <div class="p-4 rounded-lg mb-4 {% if message.tags == 'error' %}bg-red-100 text-red-700{% elif message.tags == 'success' %}bg-green-100 text-green-700{% else %}bg-blue-100 text-blue-700{% endif %}">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 py-8">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-black text-gray-400 py-12 mt-12">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
+                <div>
+                    <h3 class="text-white font-bold mb-4">STARLINK NIGER</h3>
+                    <p class="text-sm fr-block">Revendeur agréé de forfaits data Starlink au Niger. Paiements rapides, fiables et sécurisés via AIRTEL MONEY ou MOOV MONEY.</p>
+                    <p class="text-sm en-block">Authorized data plan reseller for Starlink services in Niger. Fast, reliable, and secure payments via AIRTEL MONEY or MOOV MONEY.</p>
+                </div>
+                <div>
+                    <h3 class="text-white font-bold mb-4">
+                        <span class="fr-text">SUPPORT</span>
+                        <span class="en-text">SUPPORT</span>
+                    </h3>
+                    <p class="text-sm">Email: support@starlinkniger.reseller</p>
+                    <p class="text-sm fr-block">Disponible 24h/7j pour le support technique.</p>
+                    <p class="text-sm en-block">Available 24/7 for technical support.</p>
+                </div>
+                <div>
+                    <h3 class="text-white font-bold mb-4">
+                        <span class="fr-text">PAIEMENT</span>
+                        <span class="en-text">PAYMENT</span>
+                    </h3>
+                    <p class="text-sm fr-block">Payez en toute sécurité avec AIRTEL MONEY ou MOOV MONEY. Assurez-vous d'avoir un solde suffisant pour le forfait sélectionné.</p>
+                    <p class="text-sm en-block">Pay securely with AIRTEL MONEY or MOOV MONEY. Ensure you have sufficient balance for the selected plan.</p>
+                </div>
+            </div>
+            <div class="border-t border-gray-800 pt-8 text-center">
+                <p>&copy; 2026 Starlink Direct-to-Cell. 
+                    <span class="fr-text">Tous droits réservés.</span>
+                    <span class="en-text">All rights reserved.</span>
+                </p>
+            </div>
+        </div>
+    </footer>
+</body>
+    <script>
+        // Language switcher
+        function setLang(lang) {
+            if (lang === 'en') {
+                document.body.classList.add('lang-en');
+                document.getElementById('btn-en').classList.add('active');
+                document.getElementById('btn-fr').classList.remove('active');
+                localStorage.setItem('lang', 'en');
+            } else {
+                document.body.classList.remove('lang-en');
+                document.getElementById('btn-fr').classList.add('active');
+                document.getElementById('btn-en').classList.remove('active');
+                localStorage.setItem('lang', 'fr');
+            }
+        }
+        // Restore saved language on load
+        (function() {
+            const saved = localStorage.getItem('lang');
+            if (saved === 'en') {
+                setLang('en');
+            }
+        })();
+
+        // Register Service Worker
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/static/service-worker.js').then(registration => {
+                console.log('Service Worker registered:', registration);
+            }).catch(error => {
+                console.log('Service Worker registration failed:', error);
+            });
+        }
+
+        // PWA Install Prompt
+        let deferredPrompt = null;
+        const pwaPrompt = document.getElementById('pwa-prompt');
+        const pwaInstallBtn = document.getElementById('pwa-install-btn');
+        const pwaDismissBtn = document.getElementById('pwa-dismiss-btn');
+
+        // Check if PWA is already installed
+        window.addEventListener('load', () => {
+            if (window.matchMedia('(display-mode: standalone)').matches) {
+                console.log('App is running in standalone mode');
+                if (pwaPrompt) pwaPrompt.classList.add('hidden');
+            }
+        });
+
+        // Listen for the beforeinstallprompt event
+        window.addEventListener('beforeinstallprompt', (e) => {
+            console.log('beforeinstallprompt event fired');
+            e.preventDefault();
+            deferredPrompt = e;
+            
+            // Show the install prompt
+            if (pwaPrompt) {
+                pwaPrompt.classList.remove('hidden');
+                console.log('PWA prompt shown');
+            }
+            
+            // Dismiss after 15 seconds if not interacted
+            setTimeout(() => {
+                if (pwaPrompt && !pwaPrompt.classList.contains('pwa-prompt-hidden')) {
+                    dismissPWAPrompt();
+                }
+            }, 15000);
+        });
+
+        // Handle install button click
+        if (pwaInstallBtn) {
+            pwaInstallBtn.addEventListener('click', async () => {
+                if (deferredPrompt) {
+                    console.log('Install button clicked, showing install prompt');
+                    deferredPrompt.prompt();
+                    const { outcome } = await deferredPrompt.userChoice;
+                    console.log(`User response to the install prompt: ${outcome}`);
+                    if (outcome === 'accepted') {
+                        console.log('User accepted the install prompt');
+                    } else {
+                        console.log('User dismissed the install prompt');
+                    }
+                    deferredPrompt = null;
+                    dismissPWAPrompt();
+                } else {
+                    console.log('deferredPrompt is null');
+                }
+            });
+        }
+
+        // Handle dismiss button click
+        if (pwaDismissBtn) {
+            pwaDismissBtn.addEventListener('click', () => {
+                console.log('Dismiss button clicked');
+                dismissPWAPrompt();
+            });
+        }
+
+        function dismissPWAPrompt() {
+            if (pwaPrompt) {
+                pwaPrompt.classList.add('pwa-prompt-hidden');
+                setTimeout(() => {
+                    pwaPrompt.classList.add('hidden');
+                }, 300);
+            }
+        }
+
+        // Listen for app installed event
+        window.addEventListener('appinstalled', () => {
+            console.log('PWA was installed successfully');
+            deferredPrompt = null;
+            dismissPWAPrompt();
+        });
+
+        // Listen for display mode changes
+        window.matchMedia('(display-mode: standalone)').addEventListener('change', (e) => {
+            if (e.matches) {
+                console.log('App entered standalone mode');
+                if (pwaPrompt) pwaPrompt.classList.add('hidden');
+            } else {
+                console.log('App left standalone mode');
+            }
+        });
+    </script>
+</html>
